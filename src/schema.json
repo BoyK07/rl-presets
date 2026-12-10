@@ -1,0 +1,648 @@
+[
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"EffectIntensity"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EEffectsIntensity"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"MatchChatFilter"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EChatFilter"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"NameplateScale"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"PreviousDefaultVoice"
+],
+"structs": [],
+"kind": "str"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"QuickChatFilter"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EChatFilter"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"StatEventDisplayLevel"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EStatEventDisplayLevels"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"UIScale"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bDisableFreeplayGoals"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bFirstTimeDefaultVoice"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bForceDefaultColors"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bFreeplayDefaultTeamColors"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bIsTradingEnabled"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bQuickDropOpening"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "GameplaySettingsSave_TA",
+"path": [
+"bShowSpecialEventVisuals"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"Distance"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"FOV"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"FreeLookSpeed"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"Height"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"Pitch"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"Stiffness"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"SwivelSpeed"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Camera",
+"TransitionSpeed"
+],
+"structs": [
+"ProfileCameraSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"CameraController",
+"FreeLookSpeed"
+],
+"structs": [
+"ProfileCameraInputSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"CameraController",
+"bInvertSwivelPitch"
+],
+"structs": [
+"ProfileCameraInputSettings"
+],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"CameraKBM",
+"FreeLookSpeed"
+],
+"structs": [
+"ProfileCameraInputSettings"
+],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"CameraKBM",
+"bInvertSwivelPitch"
+],
+"structs": [
+"ProfileCameraInputSettings"
+],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"CameraSettingsPreset"
+],
+"structs": [],
+"kind": "enum",
+"enum": "ECameraSettingsPreset"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"DemoSelectChangeSpawnTime"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"DemoSelectLerpTime"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"PrespawnLerpSpeed"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"bEnableCameraShake"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"bInvertSwivelPitch"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"bPrefersSecondaryCamera"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"bReplayScorerView"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileCameraSave_TA",
+"path": [
+"bUseBallCamIndicator"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileControlsSave_TA",
+"path": [
+"ControlPresetName"
+],
+"structs": [],
+"kind": "name"
+},
+{
+"obj": "ProfileControlsSave_TA",
+"path": [
+"ForceFeedbackMode"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EForceFeedbackMode"
+},
+{
+"obj": "ProfileControlsSave_TA",
+"path": [
+"ForceFeedbackScale"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileControlsSave_TA",
+"path": [
+"ForceFeedbackType"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EForceFeedbackType"
+},
+{
+"obj": "ProfileControlsSave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "ProfileControlsSave_TA",
+"path": [
+"bPushToTalk"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileGamepadSave_TA",
+"path": [
+"AirControlSensitivity"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileGamepadSave_TA",
+"path": [
+"ControllerDeadzone"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileGamepadSave_TA",
+"path": [
+"DodgeInputThreshold"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileGamepadSave_TA",
+"path": [
+"SteeringSensitivity"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfileGamepadSave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "ProfileGameplaySave_TA",
+"path": [
+"HUDMessageThreshold"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EHUDMessageLevel"
+},
+{
+"obj": "ProfileGameplaySave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "ProfileGameplaySave_TA",
+"path": [
+"bAllowTargetedNews_Functional"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileGameplaySave_TA",
+"path": [
+"bMetric"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfilePCSave_TA",
+"path": [
+"MouseSensitivity"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "ProfilePCSave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "ProfilePCSave_TA",
+"path": [
+"bAirPitchSafetyEnabled"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "ProfileQuickChatSave_TA",
+"path": [
+"Version"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"AmbientVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"CrowdVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"GameplayMusicVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"MasterVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"MusicStingersSetting"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EMusicStingersSetting"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"MusicVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"OutputType"
+],
+"structs": [],
+"kind": "enum",
+"enum": "EAkOutputType"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"SoundVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"VoiceVolume"
+],
+"structs": [],
+"kind": "float"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"bIsFinishedLoadingSaveSettings"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"bMuteOnFocusLost"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "SoundSettingsSave_TA",
+"path": [
+"bOverrideBoostSoundToDefault"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"MaxFPS"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"Resolution"
+],
+"structs": [],
+"kind": "str"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"WindowMode"
+],
+"structs": [],
+"kind": "int"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"bShowLensFlares"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"bShowLightShafts"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"bShowWeatherFX"
+],
+"structs": [],
+"kind": "bool"
+},
+{
+"obj": "VideoSettingsSavePC_TA",
+"path": [
+"bVsync"
+],
+"structs": [],
+"kind": "bool"
+}
+]
