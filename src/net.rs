@@ -36,7 +36,7 @@ impl NameFetcher for FakeFetcher {
     }
 }
 
-/// `https://steamcommunity.com/profiles/<id>/?xml=1`, 5 s timeout.
+/// `https://steamcommunity.com/profiles/<id>/?xml=1`; about 5 s per lookup (1.5 s per network phase, 5 s for reading).
 pub struct HttpFetcher;
 
 impl NameFetcher for HttpFetcher {
@@ -78,13 +78,19 @@ fn https_get(host: &str, path: &str) -> Option<String> {
     }
 
     let deadline = Instant::now() + TIMEOUT;
-    let ms = TIMEOUT.as_millis() as i32;
+    let ms = 1500;
     unsafe {
         let session = open(WinHttpOpen(wide("rl-presets").as_ptr(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, null(), null(), 0))?;
         WinHttpSetTimeouts(session.0, ms, ms, ms, ms);
         let conn = open(WinHttpConnect(session.0, wide(host).as_ptr(), INTERNET_DEFAULT_HTTPS_PORT, 0))?;
         let req = open(WinHttpOpenRequest(conn.0, wide("GET").as_ptr(), wide(path).as_ptr(), null(), null(), null(), WINHTTP_FLAG_SECURE))?;
         if WinHttpSendRequest(req.0, null(), 0, null(), 0, 0, 0) == 0 || WinHttpReceiveResponse(req.0, null_mut()) == 0 {
+            return None;
+        }
+        let mut status = 0u32;
+        let mut size = 4u32;
+        let ok = WinHttpQueryHeaders(req.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, null(), (&mut status as *mut u32).cast(), &mut size, null_mut());
+        if ok == 0 || status != 200 {
             return None;
         }
         let mut body = Vec::new();

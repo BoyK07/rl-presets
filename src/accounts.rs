@@ -320,10 +320,12 @@ pub fn scan(env: &Env) -> Vec<Account> {
 /// Like `scan`, but asks `fetcher` for every Steam profile name first (blocking, so call it off the UI thread).
 /// Aliases are never touched. All accounts are looked up again, also those that already have a name.
 pub fn sync_names(env: &Env, fetcher: &dyn NameFetcher) -> (Vec<Account>, SyncReport) {
+    // total budget, so a dead connection does not keep the UI in "Syncing..." for minutes
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     let online: BTreeMap<String, String> = list_saves(env)
         .into_iter()
         .filter(|s| s.platform == Platform::Steam)
-        .filter_map(|s| fetcher.steam_profile_name(&s.stem).map(|n| (s.stem, n)))
+        .filter_map(|s| if std::time::Instant::now() > deadline { None } else { fetcher.steam_profile_name(&s.stem).map(|n| (s.stem, n)) })
         .collect();
     scan_with(env, &online)
 }
