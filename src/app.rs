@@ -10,7 +10,7 @@ use crate::accounts::{self, Account, SyncReport};
 use crate::apply::{self, AccountResult};
 use crate::backup::BackupEntry;
 use crate::env::Env;
-use crate::net::{FakeFetcher, HttpFetcher, NameFetcher};
+use crate::net::{FakeFetcher, HttpFetcher, NameFetcher, NoFetcher};
 use crate::presets::{self, Preset};
 use crate::process;
 use crate::save::tabs::{Tab, ALL_TABS};
@@ -114,6 +114,8 @@ impl App {
             // dev override: `RLP_FAKE_STEAM=<id>=<name>;...` answers the Steam lookups without network
             fetcher: match std::env::var("RLP_FAKE_STEAM") {
                 Ok(spec) => Arc::new(FakeFetcher::from_spec(&spec)),
+                // dev runs with redirected roots never touch the network
+                Err(_) if std::env::var_os("RLP_RL_ROOT").is_some() && std::env::var_os("RLP_DATA_DIR").is_some() => Arc::new(NoFetcher),
                 Err(_) => Arc::new(HttpFetcher),
             },
             sync_rx: None,
@@ -187,6 +189,11 @@ impl App {
 
     fn finish_sync(&mut self, accounts: Vec<Account>, report: &SyncReport, announce: bool) {
         self.accounts = accounts;
+        // an alias saved while the sync ran must not be rolled back in the list
+        let file = accounts::AccountsFile::load(&self.env);
+        for a in &mut self.accounts {
+            a.alias = file.aliases.get(&a.id).cloned();
+        }
         if announce || !report.updated.is_empty() {
             self.toast(sync_summary(report));
         }
