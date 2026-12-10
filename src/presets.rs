@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::env::{atomic_write, Env};
+use crate::env::{atomic_write, Env, Platform};
 use crate::error::{Error, Result};
 use crate::ini;
 use crate::save::codec::Save;
@@ -18,11 +18,21 @@ pub struct TabData {
     pub ini: Option<Vec<String>>,
 }
 
+/// The account a preset was saved from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Source {
+    pub id: String,
+    pub name: String,
+    pub platform: Platform,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Preset {
     pub id: String,
     pub name: String,
     pub created: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
     pub tabs: BTreeMap<Tab, TabData>,
 }
 
@@ -76,13 +86,17 @@ pub fn store(env: &Env, p: &Preset) -> Result<()> {
 }
 
 pub fn create(env: &Env, name: &str, tabs: BTreeMap<Tab, TabData>) -> Result<Preset> {
-    let p = Preset { id: unique_id(env, name), name: name.trim().to_string(), created: now(), tabs };
+    create_from(env, name, tabs, None)
+}
+
+pub fn create_from(env: &Env, name: &str, tabs: BTreeMap<Tab, TabData>, source: Option<Source>) -> Result<Preset> {
+    let p = Preset { id: unique_id(env, name), name: name.trim().to_string(), created: now(), source, tabs };
     store(env, &p)?;
     Ok(p)
 }
 
 pub fn duplicate(env: &Env, p: &Preset) -> Result<Preset> {
-    create(env, &format!("{} copy", p.name), p.tabs.clone())
+    create_from(env, &format!("{} copy", p.name), p.tabs.clone(), p.source.clone())
 }
 
 pub fn delete(env: &Env, id: &str) -> Result<()> {

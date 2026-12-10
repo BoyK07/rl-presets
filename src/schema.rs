@@ -43,6 +43,24 @@ fn find<'a>(props: &'a [Prop], seg: &str) -> Option<&'a Prop> {
     props.iter().find(|p| p.name == n && p.index == i)
 }
 
+fn find_mut<'a>(props: &'a mut [Prop], seg: &str) -> Option<&'a mut Prop> {
+    let (n, i) = split_index(seg);
+    props.iter_mut().find(|p| p.name == n && p.index == i)
+}
+
+/// Mutable access to the property at `path`, descending through structs.
+pub fn get_mut<'a>(props: &'a mut [Prop], path: &[String]) -> Option<&'a mut Prop> {
+    let (first, rest) = path.split_first()?;
+    let p = find_mut(props, first)?;
+    if rest.is_empty() {
+        return Some(p);
+    }
+    match &mut p.value {
+        Value::Struct { body: StructBody::Props(inner), .. } => get_mut(inner, rest),
+        _ => None,
+    }
+}
+
 pub fn exists(props: &[Prop], path: &[String]) -> bool {
     let Some((first, rest)) = path.split_first() else { return true };
     match find(props, first) {

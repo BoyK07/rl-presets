@@ -11,3 +11,4 @@ pub mod process;
 pub mod save;
 pub mod schema;
 pub mod app;
+pub mod ui;

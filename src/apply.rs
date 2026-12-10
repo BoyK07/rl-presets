@@ -119,3 +119,13 @@ pub fn restore_account(env: &Env, acc: &Account) -> Result<()> {
 pub fn restore_ini(env: &Env, file: &str) -> Result<()> {
     backup::restore_latest(env, file, &env.config_file(file)).map(|_| ())
 }
+
+/// Restores a chosen backup of an account save (the current state is backed up first).
+pub fn restore_account_backup(env: &Env, acc: &Account, backup: &std::path::Path) -> Result<()> {
+    backup::restore_from(env, &acc.id, &acc.path, backup)
+}
+
+/// Restores a chosen backup of a shared ini file (the current state is backed up first).
+pub fn restore_ini_backup(env: &Env, file: &str, backup: &std::path::Path) -> Result<()> {
+    backup::restore_from(env, file, &env.config_file(file), backup)
+}

@@ -27,10 +27,20 @@ impl Platform {
 }
 
 impl Env {
+    /// Resolves the real locations. The dev-only overrides `RLP_RL_ROOT` (the `TAGame` folder)
+    /// and `RLP_DATA_DIR` (app data) redirect them, for fixtures and screenshots.
     pub fn detect() -> Result<Env> {
+        let rl_override = std::env::var_os("RLP_RL_ROOT").map(PathBuf::from);
+        let data_override = std::env::var_os("RLP_DATA_DIR").map(PathBuf::from);
+        if let (Some(rl_root), Some(app_data)) = (&rl_override, &data_override) {
+            return Ok(Env { rl_root: rl_root.clone(), app_data: app_data.clone() });
+        }
         let docs = dirs::document_dir().ok_or_else(|| Error::other("cannot resolve the Documents folder"))?;
         let appdata = dirs::config_dir().ok_or_else(|| Error::other("cannot resolve %APPDATA%"))?;
-        Ok(Env { rl_root: docs.join("My Games").join("Rocket League").join("TAGame"), app_data: appdata.join("rl-presets") })
+        Ok(Env {
+            rl_root: rl_override.unwrap_or_else(|| docs.join("My Games").join("Rocket League").join("TAGame")),
+            app_data: data_override.unwrap_or_else(|| appdata.join("rl-presets")),
+        })
     }
 
     pub fn save_dir(&self, p: Platform) -> PathBuf {
@@ -85,4 +95,31 @@ pub fn timestamp() -> String {
     let mut t = unsafe { std::mem::zeroed() };
     unsafe { GetLocalTime(&mut t) };
     format!("{:04}{:02}{:02}-{:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+}
+
+/// Local calendar parts of a unix timestamp: (year, month, day, hour, minute).
+pub fn local_parts(unix: u64) -> (u16, u16, u16, u16, u16) {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
+    let ticks = (unix + 11_644_473_600) * 10_000_000;
+    let ft = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    let mut utc = unsafe { std::mem::zeroed() };
+    let mut local = unsafe { std::mem::zeroed() };
+    unsafe {
+        FileTimeToSystemTime(&ft, &mut utc);
+        SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local);
+    }
+    (local.wYear, local.wMonth, local.wDay, local.wHour, local.wMinute)
+}
+
+/// `dd-mm-yyyy` in local time.
+pub fn format_date(unix: u64) -> String {
+    let (y, m, d, _, _) = local_parts(unix);
+    format!("{d:02}-{m:02}-{y:04}")
+}
+
+/// `dd-mm-yyyy hh:mm` in local time.
+pub fn format_datetime(unix: u64) -> String {
+    let (y, m, d, h, mi) = local_parts(unix);
+    format!("{d:02}-{m:02}-{y:04} {h:02}:{mi:02}")
 }
