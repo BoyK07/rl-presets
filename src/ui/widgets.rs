@@ -111,12 +111,16 @@ pub fn badge(ui: &mut Ui, platform: Platform) -> Response {
         Platform::Steam => (Color32::from_rgb(0x1B, 0x28, 0x38), Color32::from_rgb(0x66, 0xC0, 0xF4)),
         Platform::Epic => (Color32::from_rgb(0x2B, 0x2B, 0x2B), Color32::from_rgb(0xF2, 0xF2, 0xF2)),
     };
-    tag(ui, &platform.label().to_uppercase(), bg, fg)
+    tag_min(ui, &platform.label().to_uppercase(), bg, fg, 54.0)
 }
 
 pub fn tag(ui: &mut Ui, text: &str, bg: Color32, fg: Color32) -> Response {
+    tag_min(ui, text, bg, fg, 0.0)
+}
+
+fn tag_min(ui: &mut Ui, text: &str, bg: Color32, fg: Color32, min_w: f32) -> Response {
     let galley = ui.painter().layout_no_wrap(text.to_string(), FontId::new(11.0, semibold()), fg);
-    let size = galley.size() + vec2(14.0, 6.0);
+    let size = vec2((galley.size().x + 14.0).max(min_w), galley.size().y + 6.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
     ui.painter().rect_filled(rect, CornerRadius::same(5), bg);
     ui.painter().galley(rect.center() - galley.size() / 2.0, galley, fg);
