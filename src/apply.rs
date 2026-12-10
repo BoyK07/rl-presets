@@ -60,6 +60,9 @@ fn apply_to_account(env: &Env, preset: &Preset, acc: &Account, tabs: &[Tab], res
     }
     let raw = std::fs::read(&acc.path)?;
     let mut save = Save::from_file_bytes(&raw)?;
+    if save.to_file_bytes() != raw {
+        return Err(Error::other("this save does not round-trip exactly, refusing to rewrite it"));
+    }
     let mut changed = false;
     for tab in save_tabs {
         let data = &preset.tabs[&tab];
@@ -77,7 +80,7 @@ fn apply_to_account(env: &Env, preset: &Preset, acc: &Account, tabs: &[Tab], res
     }
     let bytes = save.to_file_bytes();
     // refuse to write anything the parser cannot read back identically
-    if Save::from_file_bytes(&bytes)? != save {
+    if Save::from_file_bytes(&bytes)?.to_file_bytes() != bytes {
         return Err(Error::other("internal check failed: re-read save differs"));
     }
     backup::backup_file(env, &acc.id, &acc.path)?;

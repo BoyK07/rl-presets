@@ -16,11 +16,11 @@ pub fn backup_file(env: &Env, key: &str, src: &Path) -> Result<PathBuf> {
     std::fs::create_dir_all(&dir)?;
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("bak");
     let ts = timestamp();
-    let mut dst = dir.join(format!("{ts}.{ext}"));
-    let mut n = 1;
+    let mut n = 0;
+    let mut dst = dir.join(format!("{ts}-{n:03}.{ext}"));
     while dst.exists() {
-        dst = dir.join(format!("{ts}-{n}.{ext}"));
         n += 1;
+        dst = dir.join(format!("{ts}-{n:03}.{ext}"));
     }
     std::fs::copy(src, &dst)?;
     prune(&dir, KEEP)?;

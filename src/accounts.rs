@@ -52,7 +52,15 @@ pub struct AccountsFile {
 
 impl AccountsFile {
     pub fn load(env: &Env) -> AccountsFile {
-        std::fs::read(env.accounts_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        let path = env.accounts_file();
+        match std::fs::read(&path) {
+            Ok(b) => serde_json::from_slice(&b).unwrap_or_else(|_| {
+                // keep the unreadable file instead of overwriting the aliases in it
+                let _ = std::fs::rename(&path, path.with_extension("json.bad"));
+                AccountsFile::default()
+            }),
+            Err(_) => AccountsFile::default(),
+        }
     }
 
     pub fn store(&self, env: &Env) -> Result<()> {
