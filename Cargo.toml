@@ -32,7 +32,7 @@ png = { version = "0.18.1", optional = true }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging", "Win32_System_SystemInformation", "Win32_System_Time"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging", "Win32_System_SystemInformation", "Win32_System_Time", "Win32_System_Registry", "Win32_Networking_WinHttp"] }
 
 # dev containers (Linux) render through X11/Xvfb
 [target.'cfg(not(windows))'.dependencies]

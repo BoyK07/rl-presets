@@ -20,7 +20,7 @@ fn main() {
     assert!(out.starts_with(std::env::temp_dir()) || out.starts_with("/tmp") || !out.exists(), "refusing to wipe {}: fixture output must be under the temp dir", out.display());
     let _ = fs::remove_dir_all(&out);
     let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("spike").join("samples");
-    let env = Env { rl_root: out.join("rl").join("TAGame"), app_data: out.join("data") };
+    let env = Env::new(out.join("rl").join("TAGame"), out.join("data"));
     for p in [Platform::Steam, Platform::Epic] {
         fs::create_dir_all(env.save_dir(p)).unwrap();
     }
@@ -59,6 +59,20 @@ fn main() {
     )
     .unwrap();
 
+    // name sources: an old log with a previous name of the first account, TcNo for the third, a Steam login
+    // entry (the fake online lookup of the screenshot run overrides it), nothing at all for the fourth
+    let old_log = env.logs_dir().join("Launch_backup_2.log");
+    fs::write(&old_log, format!("Init: Command line: -epicapp=Sugar -epicusername=BoyEpicOld -epicuserid={} -epiclocale=en\n", EPIC[0].to_uppercase())).unwrap();
+    set_mtime(&old_log, ago(5 * 86_400));
+    let ext = out.join("ext");
+    fs::create_dir_all(ext.join("steam").join("config")).unwrap();
+    fs::write(ext.join("tcno-ids.json"), format!("{{ \"{}\": \"BoyTcno\", \"\": \"ignored\" }}", EPIC[2])).unwrap();
+    fs::write(
+        ext.join("steam").join("config").join("loginusers.vdf"),
+        format!("\"users\"\n{{\n\t\"{STEAM_ID}\"\n\t{{\n\t\t\"AccountName\"\t\t\"boy_login\"\n\t\t\"PersonaName\"\t\t\"BoyLogin\"\n\t}}\n}}\n"),
+    )
+    .unwrap();
+
     let accts = accounts::scan(&env);
     let by_id = |id: &str| accts.iter().find(|a| a.raw_id == id).expect("account").clone();
     let mk = |name: &str, account: &str, tabs: &[Tab], age: u64| {
@@ -84,6 +98,10 @@ fn main() {
     backup(&format!("steam-{STEAM_ID}"), &steam_path, "save", &["20261205-181530", "20261207-203412", "20261208-193012", "20261209-224501", "20261210-190210"]);
     backup(&format!("epic-{}", EPIC[0]), &env.save_dir(Platform::Epic).join(format!("{}.save", EPIC[0])), "save", &["20261206-120004", "20261209-171233"]);
     backup("TASystemSettings.ini", &env.config_file("TASystemSettings.ini"), "ini", &["20261207-203412", "20261209-224501"]);
+    // a stale Steam profile name, so the sync in the screenshot run has a visible old -> new change
+    let mut file = accounts::AccountsFile::load(&env);
+    file.names.insert(format!("steam-{STEAM_ID}"), accounts::KnownName { name: "OldSteamName".into(), mtime: 0, source: Some(accounts::NameSource::SteamProfile), seen: 0 });
+    file.store(&env).unwrap();
     println!("fixture ready in {}", out.display());
     let _ = ALL_TABS;
 }

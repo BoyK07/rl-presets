@@ -6,6 +6,8 @@ pub mod backup;
 pub mod env;
 pub mod error;
 pub mod ini;
+pub mod names;
+pub mod net;
 pub mod presets;
 pub mod process;
 pub mod save;

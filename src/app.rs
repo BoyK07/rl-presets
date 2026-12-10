@@ -1,20 +1,24 @@
 //! Application state and the frame loop. Screens live in `ui/`.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Margin};
 
-use crate::accounts::{self, Account};
+use crate::accounts::{self, Account, SyncReport};
 use crate::apply::{self, AccountResult};
 use crate::backup::BackupEntry;
 use crate::env::Env;
+use crate::net::{FakeFetcher, HttpFetcher, NameFetcher};
 use crate::presets::{self, Preset};
 use crate::process;
 use crate::save::tabs::{Tab, ALL_TABS};
 use crate::ui::theme::{self, BG, PANEL};
 use crate::ui::wizard_apply::{ApplyWizard, Phase};
 use crate::ui::wizard_new::NewWizard;
+
+type SyncResult = (Vec<Account>, SyncReport);
 
 const POLL: Duration = Duration::from_secs(2);
 
@@ -78,6 +82,10 @@ pub struct App {
     pub last_poll: Instant,
     pub help_open: bool,
     pub backups_focus: Option<String>,
+    pub fetcher: Arc<dyn NameFetcher>,
+    /// Running name sync: result channel and whether to toast even when nothing changed.
+    pub sync_rx: Option<(mpsc::Receiver<SyncResult>, bool)>,
+    pub ctx: egui::Context,
     #[cfg(feature = "screenshot")]
     pub shot: crate::shot::Shot,
 }
@@ -87,7 +95,7 @@ impl App {
         theme::install(&cc.egui_ctx);
         let (env, fatal) = match Env::detect() {
             Ok(e) => (e, None),
-            Err(e) => (Env { rl_root: Default::default(), app_data: Default::default() }, Some(e.to_string())),
+            Err(e) => (Env::new(Default::default(), Default::default()), Some(e.to_string())),
         };
         let mut app = App {
             env,
@@ -103,12 +111,23 @@ impl App {
             last_poll: Instant::now() - POLL,
             help_open: false,
             backups_focus: None,
+            // dev override: `RLP_FAKE_STEAM=<id>=<name>;...` answers the Steam lookups without network
+            fetcher: match std::env::var("RLP_FAKE_STEAM") {
+                Ok(spec) => Arc::new(FakeFetcher::from_spec(&spec)),
+                Err(_) => Arc::new(HttpFetcher),
+            },
+            sync_rx: None,
+            ctx: cc.egui_ctx.clone(),
             #[cfg(feature = "screenshot")]
             shot: crate::shot::Shot::from_env(),
         };
         if app.fatal.is_none() {
             app.refresh();
             app.apply_dev_scene();
+            // screenshots stay deterministic: the `synced` scene runs its own sync
+            if !cfg!(feature = "screenshot") || std::env::var_os("RLP_SCREENSHOT").is_none() {
+                app.start_sync(false);
+            }
         }
         app
     }
@@ -126,6 +145,50 @@ impl App {
             if let Some(first) = self.presets.first().map(|p| p.id.clone()) {
                 self.select(&first);
             }
+        }
+    }
+
+    pub fn syncing(&self) -> bool {
+        self.sync_rx.is_some()
+    }
+
+    /// Re-reads all account names, Steam profiles included, on a background thread.
+    /// `announce`: toast the result even when nothing changed (the button; the start-up sync stays quiet).
+    pub fn start_sync(&mut self, announce: bool) {
+        if self.syncing() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        let (env, fetcher, ctx) = (self.env.clone(), self.fetcher.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(accounts::sync_names(&env, fetcher.as_ref()));
+            ctx.request_repaint();
+        });
+        self.sync_rx = Some((rx, announce));
+    }
+
+    pub fn poll_sync(&mut self) {
+        let Some((rx, announce)) = &self.sync_rx else { return };
+        let announce = *announce;
+        match rx.try_recv() {
+            Ok((accounts, report)) => {
+                self.sync_rx = None;
+                self.finish_sync(accounts, &report, announce);
+            }
+            Err(mpsc::TryRecvError::Empty) => {}
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.sync_rx = None;
+                if announce {
+                    self.toast_error("Name sync failed.");
+                }
+            }
+        }
+    }
+
+    fn finish_sync(&mut self, accounts: Vec<Account>, report: &SyncReport, announce: bool) {
+        self.accounts = accounts;
+        if announce || !report.updated.is_empty() {
+            self.toast(sync_summary(report));
         }
     }
 
@@ -215,6 +278,10 @@ impl App {
         if let (Some(t), Some(ed)) = (tab, self.ed.as_mut()) {
             ed.tab = t;
         }
+        if scene == "synced" {
+            let (accts, report) = accounts::sync_names(&self.env, self.fetcher.as_ref());
+            self.finish_sync(accts, &report, true);
+        }
         if scene == "dirty" {
             if let Some(ed) = self.ed.as_mut() {
                 if let Some(data) = ed.preset.tabs.get_mut(&Tab::Camera) {
@@ -267,6 +334,7 @@ impl eframe::App for App {
             return;
         }
         self.poll_rl(&ctx);
+        self.poll_sync();
         #[cfg(feature = "screenshot")]
         self.shot.tick(&ctx);
 
@@ -284,6 +352,18 @@ impl eframe::App for App {
         self.show_help(&ctx);
         self.show_toasts(&ctx);
     }
+}
+
+/// "Names synced: 2 updated, 3 unchanged, 1 unknown" plus one `old -> new` line per change.
+pub fn sync_summary(r: &SyncReport) -> String {
+    let mut text = format!("Names synced: {} updated, {} unchanged, {} unknown", r.updated.len(), r.unchanged, r.unknown);
+    for c in r.updated.iter().take(5) {
+        text.push_str(&format!("\n{} -> {}", c.old.as_deref().unwrap_or("Unknown"), c.new));
+    }
+    if r.updated.len() > 5 {
+        text.push_str(&format!("\nand {} more", r.updated.len() - 5));
+    }
+    text
 }
 
 pub fn tab_set(preset: &Preset) -> BTreeSet<Tab> {

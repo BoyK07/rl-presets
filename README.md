@@ -12,7 +12,10 @@ Small Windows tool to save, edit and apply Rocket League settings per tab (camer
 
 Video and "Mouse & keybinds" also touch `TASystemSettings.ini` / `TAInput.ini`, which are shared by all accounts on this PC. Loadouts and editing of key binding lists are not supported.
 
-Data lives in `%APPDATA%\rl-presets` (`presets\`, `accounts.json`, `backups\`). Epic account names are read from the game's launch logs; give accounts an alias if no name is found.
+Data lives in `%APPDATA%\rl-presets` (`presets\`, `accounts.json`, `backups\`). Account names are detected, never typed in: **Sync names** on the Accounts page (also run once at start) looks every account up again.
+- Epic: newest mention in the game's `Launch*.log` (kept in `accounts.json` with the log date, since the game keeps only ~5 logs), then the TcNo Account Switcher `LoginCache\Epic Games\ids.json` if you have it.
+- Steam: your public Steam profile (online, 5 s timeout, in the background), then `config\loginusers.vdf` of the Steam folder (path from the registry), then the name stored in the save.
+- A name you give an account yourself (pencil icon) always wins and is never overwritten. Each account shows where its name came from.
 
 ## Build
 

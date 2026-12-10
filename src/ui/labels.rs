@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use egui_phosphor::regular as ph;
 
-use crate::accounts::Account;
+use crate::accounts::{Account, NameSource};
 use crate::save::tabs::Tab;
 
 #[derive(Debug, Clone, Copy)]
@@ -176,6 +176,21 @@ pub fn tab_icon(t: Tab) -> &'static str {
 /// Account name without the cut-off id fallback of `display_name`.
 pub fn named(a: &Account) -> Option<String> {
     a.alias.clone().filter(|x| !x.trim().is_empty()).or_else(|| a.detected_name.clone())
+}
+
+/// Small "where does this name come from" line; `None` while the name is unknown.
+pub fn name_source(a: &Account) -> Option<String> {
+    if a.alias.as_ref().is_some_and(|x| !x.trim().is_empty()) {
+        return Some("alias".into());
+    }
+    Some(match a.name_source? {
+        NameSource::GameLog if a.name_seen > 0 => format!("from game log {}", crate::env::format_date(a.name_seen)),
+        NameSource::GameLog => "from game log".into(),
+        NameSource::TcNo => "from TcNo".into(),
+        NameSource::SteamProfile => "from Steam profile".into(),
+        NameSource::SteamLogin => "from Steam login".into(),
+        NameSource::SaveFile => "from save file".into(),
+    })
 }
 
 pub fn account_name(a: &Account) -> String {
