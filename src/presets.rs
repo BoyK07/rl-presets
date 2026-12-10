@@ -66,7 +66,7 @@ pub fn list(env: &Env) -> Vec<Preset> {
     let mut v: Vec<Preset> = std::fs::read_dir(env.presets_dir())
         .map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| std::fs::read(e.path()).ok()).filter_map(|b| serde_json::from_slice(&b).ok()).collect())
         .unwrap_or_default();
-    v.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    v.sort_by_key(|p| p.name.to_lowercase());
     v
 }
 
