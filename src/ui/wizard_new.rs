@@ -106,6 +106,7 @@ impl App {
                     ui.label(muted("No Rocket League saves were found on this PC."));
                 }
                 egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show(ui, |ui| {
+                    ui.set_max_width(ui.available_width() - 10.0);
                     ui.spacing_mut().item_spacing.y = 8.0;
                     for a in &accounts {
                         let selected = w.account.as_deref() == Some(a.id.as_str());

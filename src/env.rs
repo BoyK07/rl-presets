@@ -91,13 +91,23 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
 
 /// Local time as `YYYYMMDD-HHMMSS`.
 pub fn timestamp() -> String {
-    use windows_sys::Win32::System::SystemInformation::GetLocalTime;
-    let mut t = unsafe { std::mem::zeroed() };
-    unsafe { GetLocalTime(&mut t) };
-    format!("{:04}{:02}{:02}-{:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::SystemInformation::GetLocalTime;
+        let mut t = unsafe { std::mem::zeroed() };
+        unsafe { GetLocalTime(&mut t) };
+        format!("{:04}{:02}{:02}-{:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+    }
+    #[cfg(not(windows))]
+    {
+        let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let (y, m, d, h, mi) = local_parts(unix);
+        format!("{y:04}{m:02}{d:02}-{h:02}{mi:02}{:02}", unix % 60)
+    }
 }
 
 /// Local calendar parts of a unix timestamp: (year, month, day, hour, minute).
+#[cfg(windows)]
 pub fn local_parts(unix: u64) -> (u16, u16, u16, u16, u16) {
     use windows_sys::Win32::Foundation::FILETIME;
     use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
@@ -110,6 +120,24 @@ pub fn local_parts(unix: u64) -> (u16, u16, u16, u16, u16) {
         SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local);
     }
     (local.wYear, local.wMonth, local.wDay, local.wHour, local.wMinute)
+}
+
+/// Non-Windows fallback (dev containers): UTC.
+#[cfg(not(windows))]
+pub fn local_parts(unix: u64) -> (u16, u16, u16, u16, u16) {
+    let days = (unix / 86_400) as i64;
+    let secs = unix % 86_400;
+    // civil-from-days (Howard Hinnant)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    (y as u16, m as u16, d as u16, (secs / 3600) as u16, (secs % 3600 / 60) as u16)
 }
 
 /// `dd-mm-yyyy` in local time.

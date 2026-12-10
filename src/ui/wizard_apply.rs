@@ -69,10 +69,10 @@ impl App {
 
         modals::dialog(ctx, 640.0, |ui| {
             if let Phase::Done(results) = &w.phase {
-                result_view(ui, results, &mut close);
+                result_view(ui, results, &accounts, &mut close);
                 return;
             }
-            ui.label(bold(&format!("Apply \"{}\"", w.preset.name), 20.0));
+            ui.label(bold(format!("Apply \"{}\"", w.preset.name), 20.0));
             ui.add_space(10.0);
             widgets::steps(ui, &["Accounts", "Settings", "Review"], w.step);
             ui.add_space(16.0);
@@ -181,6 +181,7 @@ fn step_accounts(ui: &mut Ui, w: &mut ApplyWizard, accounts: &[Account]) {
         return;
     }
     egui::ScrollArea::vertical().max_height(280.0).auto_shrink([false, true]).show(ui, |ui| {
+        ui.set_max_width(ui.available_width() - 10.0);
         ui.spacing_mut().item_spacing.y = 8.0;
         for a in accounts {
             let on = w.targets.contains(&a.id);
@@ -263,7 +264,7 @@ fn step_review(ui: &mut Ui, w: &ApplyWizard, accounts: &[Account], running: bool
     }
 }
 
-fn result_view(ui: &mut Ui, results: &[AccountResult], close: &mut bool) {
+fn result_view(ui: &mut Ui, results: &[AccountResult], accounts: &[Account], close: &mut bool) {
     let failed = results.iter().any(|r| r.error.is_some());
     ui.horizontal(|ui| {
         let (icon, color) = if failed { (ph::WARNING_CIRCLE, WARNING) } else { (ph::CHECK_CIRCLE, SUCCESS) };
@@ -272,6 +273,7 @@ fn result_view(ui: &mut Ui, results: &[AccountResult], close: &mut bool) {
     });
     ui.add_space(12.0);
     egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
+        ui.set_max_width(ui.available_width() - 10.0);
         ui.spacing_mut().item_spacing.y = 8.0;
         for r in results {
             widgets::panel_frame().inner_margin(Margin::symmetric(16, 12)).show(ui, |ui| {
@@ -281,26 +283,28 @@ fn result_view(ui: &mut Ui, results: &[AccountResult], close: &mut bool) {
                     let ok = r.error.is_none() && r.tabs.iter().any(|t| t.outcome == Outcome::Applied);
                     let (icon, color) = if ok { (ph::CHECK_CIRCLE, SUCCESS) } else { (ph::X_CIRCLE, DANGER) };
                     ui.label(RichText::new(icon).size(18.0).color(color));
-                    ui.label(bold(&r.label, 14.0));
+                    ui.label(bold(r.account.as_ref().and_then(|id| accounts.iter().find(|a| &a.id == id)).map_or_else(|| r.label.clone(), labels::account_name), 14.0));
                 });
                 if let Some(e) = &r.error {
                     ui.add(egui::Label::new(RichText::new(format!("Failed: {e}")).color(DANGER_TEXT)).wrap());
                 }
-                for t in &r.tabs {
-                    let part = if t.ini { " (shared file)" } else { "" };
-                    ui.horizontal(|ui| {
+                let applied: Vec<String> = r.tabs.iter().filter(|t| t.outcome == Outcome::Applied).map(|t| format!("{}{}", labels::tab_label(t.tab), if t.ini { " (shared file)" } else { "" })).collect();
+                if !applied.is_empty() {
+                    ui.horizontal_top(|ui| {
                         ui.add_space(26.0);
-                        match &t.outcome {
-                            Outcome::Applied => {
-                                ui.label(RichText::new(ph::CHECK).color(SUCCESS));
-                                ui.label(format!("{}{part} applied", labels::tab_label(t.tab)));
-                            }
-                            Outcome::Skipped(why) => {
-                                ui.label(RichText::new(ph::WARNING).color(WARNING));
-                                ui.add(egui::Label::new(format!("{}{part} skipped: {why}", labels::tab_label(t.tab))).wrap());
-                            }
-                        }
+                        ui.label(RichText::new(ph::CHECK).color(SUCCESS));
+                        ui.add(egui::Label::new(format!("Applied: {}", applied.join(", "))).wrap());
                     });
+                }
+                for t in &r.tabs {
+                    if let Outcome::Skipped(why) = &t.outcome {
+                        let part = if t.ini { " (shared file)" } else { "" };
+                        ui.horizontal_top(|ui| {
+                            ui.add_space(26.0);
+                            ui.label(RichText::new(ph::WARNING).color(WARNING));
+                            ui.add(egui::Label::new(format!("{}{part} skipped: {why}", labels::tab_label(t.tab))).wrap());
+                        });
+                    }
                 }
                 if r.error.is_none() && r.tabs.is_empty() {
                     ui.label(muted("Nothing to apply."));

@@ -12,3 +12,5 @@ pub mod save;
 pub mod schema;
 pub mod app;
 pub mod ui;
+#[cfg(feature = "screenshot")]
+pub mod shot;

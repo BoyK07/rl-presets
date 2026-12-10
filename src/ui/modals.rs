@@ -31,7 +31,7 @@ pub fn footer(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     let r = ui.max_rect();
     ui.painter().hline(r.x_range(), y, Stroke::new(1.0, alpha(BORDER, 200)));
     ui.add_space(14.0);
-    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         add(ui)
     });

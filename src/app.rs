@@ -78,6 +78,8 @@ pub struct App {
     pub last_poll: Instant,
     pub help_open: bool,
     pub backups_focus: Option<String>,
+    #[cfg(feature = "screenshot")]
+    pub shot: crate::shot::Shot,
 }
 
 impl App {
@@ -101,6 +103,8 @@ impl App {
             last_poll: Instant::now() - POLL,
             help_open: false,
             backups_focus: None,
+            #[cfg(feature = "screenshot")]
+            shot: crate::shot::Shot::from_env(),
         };
         if app.fatal.is_none() {
             app.refresh();
@@ -223,6 +227,9 @@ impl App {
                 }
             }
         }
+        if self.page == Page::Backups && scene == "open" {
+            self.backups_focus = crate::backup::keys(&self.env).into_iter().find(|k| k.starts_with("steam-"));
+        }
         let first_account = self.accounts.first().map(|a| a.id.clone());
         match scene.as_str() {
             "new1" => self.modal = Some(Modal::New(NewWizard::new(None, &self.accounts))),
@@ -260,6 +267,8 @@ impl eframe::App for App {
             return;
         }
         self.poll_rl(&ctx);
+        #[cfg(feature = "screenshot")]
+        self.shot.tick(&ctx);
 
         egui::Panel::top("header").exact_size(56.0).resizable(false).frame(egui::Frame::new().fill(PANEL).inner_margin(Margin::symmetric(20, 0))).show(ui, |ui| self.header(ui));
         egui::Panel::left("nav").exact_size(200.0).resizable(false).frame(egui::Frame::new().fill(PANEL).inner_margin(Margin::same(12))).show(ui, |ui| self.nav(ui));

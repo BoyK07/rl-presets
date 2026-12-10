@@ -14,6 +14,7 @@ use crate::save::tabs::{PresetObject, Tab};
 use crate::schema;
 
 const LABEL_W: f32 = 250.0;
+const DEFAULT_TAIL: f32 = 184.0;
 const ROW_H: f32 = 44.0;
 
 pub struct Form<'a> {
@@ -93,6 +94,8 @@ fn setting_row(ui: &mut Ui, form: &mut Form, obj: &mut PresetObject, info: &'sta
     let path = path_of(info);
     let key = format!("{}/{}/{}", form.preset_id, info.obj, info.path);
     let wide = ui.available_width() >= 430.0;
+    let label_w = (ui.available_width() * 0.36).clamp(200.0, LABEL_W);
+    ui.spacing_mut().slider_width = (ui.available_width() - label_w - 20.0 - DEFAULT_TAIL).clamp(90.0, 220.0);
     let top = ui.cursor().top();
     let left = ui.cursor().left();
     let width = ui.available_width();
@@ -112,9 +115,9 @@ fn setting_row(ui: &mut Ui, form: &mut Form, obj: &mut PresetObject, info: &'sta
         ui.allocate_ui_with_layout(vec2(width, ROW_H), Layout::left_to_right(Align::Center), |ui| {
             ui.set_min_height(ROW_H);
             ui.spacing_mut().item_spacing.x = 10.0;
-            ui.allocate_ui_with_layout(vec2(LABEL_W, ROW_H), Layout::left_to_right(Align::Center), |ui| {
-                ui.set_min_width(LABEL_W);
-                ui.add(egui::Label::new(RichText::new(info.label).color(if present { TEXT } else { MUTED })).truncate());
+            ui.allocate_ui_with_layout(vec2(label_w, ROW_H), Layout::left_to_right(Align::Center), |ui| {
+                ui.set_min_width(label_w);
+                ui.add(egui::Label::new(RichText::new(info.label).color(if present { TEXT } else { MUTED })).truncate()).on_hover_text(info.label);
             });
             body(ui, form);
         });
@@ -199,8 +202,8 @@ fn default_control(ui: &mut Ui, form: &mut Form, key: &str, obj: &mut PresetObje
     let setting = form.adding.contains(key);
     if !setting {
         if matches!(info.ctl, Ctl::Slider { .. } | Ctl::Percent) {
-            let (rect, _) = ui.allocate_exact_size(vec2(190.0, 20.0), Sense::hover());
-            ui.painter().rect_filled(egui::Rect::from_center_size(rect.center(), vec2(190.0, 5.0)), egui::CornerRadius::same(3), alpha(BORDER, 140));
+            let (rect, _) = ui.allocate_exact_size(vec2(ui.spacing().slider_width, 20.0), Sense::hover());
+            ui.painter().rect_filled(egui::Rect::from_center_size(rect.center(), vec2(ui.spacing().slider_width, 5.0)), egui::CornerRadius::same(3), alpha(BORDER, 140));
         }
         widgets::pill(ui, "Game default");
         if ui.add(egui::Button::new(RichText::new("Set value").color(ACCENT_HOVER)).frame(false)).on_hover_text("Store an explicit value in this preset").clicked() {
