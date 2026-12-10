@@ -57,7 +57,7 @@ pub fn decrypt_file(raw: &[u8]) -> Result<Vec<u8>> {
     }
     let len = u32::from_le_bytes(raw[0..4].try_into().unwrap()) as usize;
     let crc = u32::from_le_bytes(raw[4..8].try_into().unwrap());
-    if len % 16 != 0 || raw.len() != 8 + len {
+    if !len.is_multiple_of(16) || raw.len() != 8 + len {
         return Err(Error::parse("unexpected envelope length"));
     }
     let ct = &raw[8..];
@@ -70,7 +70,7 @@ pub fn decrypt_file(raw: &[u8]) -> Result<Vec<u8>> {
 }
 
 pub fn encrypt_file(plain: &[u8]) -> Vec<u8> {
-    assert!(plain.len() % 16 == 0, "plaintext must be block aligned");
+    assert!(plain.len().is_multiple_of(16), "plaintext must be block aligned");
     let mut ct = plain.to_vec();
     ecb(&mut ct, false);
     let mut out = Vec::with_capacity(ct.len() + 8);
