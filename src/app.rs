@@ -460,14 +460,17 @@ impl App {
             ui.label("No presets yet. Use Snapshot on an account.");
         }
         let mut pick = None;
-        egui::ScrollArea::vertical().id_salt("presets").show(ui, |ui| {
+        if self.dirty {
+            ui.label(RichText::new("Save or discard changes to switch.").small().weak());
+        }
+        ui.add_enabled_ui(!self.dirty, |ui| egui::ScrollArea::vertical().id_salt("presets").show(ui, |ui| {
             for p in &self.presets {
                 let sel = self.selected.as_deref() == Some(&p.id);
                 if ui.selectable_label(sel, &p.name).clicked() && !sel {
                     pick = Some(p.id.clone());
                 }
             }
-        });
+        }));
         if let Some(id) = pick {
             self.select(Some(id));
         }
@@ -481,8 +484,8 @@ impl App {
         let (mut delete, mut duplicate, mut rename, mut discard, mut save) = (false, false, false, false, false);
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut self.rename_text).desired_width(220.0));
-            rename = ui.button("Rename").clicked();
-            duplicate = ui.button("Duplicate").clicked();
+            rename = ui.add_enabled(!self.dirty, egui::Button::new("Rename")).clicked();
+            duplicate = ui.add_enabled(!self.dirty, egui::Button::new("Duplicate")).clicked();
             delete = ui.button("Delete").clicked();
         });
         if self.dirty {
@@ -698,6 +701,7 @@ fn draw_props(ui: &mut egui::Ui, edits: &mut HashMap<String, String>, changed: &
             continue;
         }
         ui.label(&label);
+        let before = *changed;
         match &mut p.value {
             Value::Bool(b) => {
                 if ui.checkbox(b, "").changed() {
@@ -752,6 +756,9 @@ fn draw_props(ui: &mut egui::Ui, edits: &mut HashMap<String, String>, changed: &
             }
             Value::Struct { .. } => {}
             Value::Array(a) => draw_array(ui, &k, a),
+        }
+        if *changed && !before {
+            p.size = None;
         }
         ui.end_row();
     }

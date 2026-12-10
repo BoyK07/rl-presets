@@ -123,6 +123,8 @@ pub fn has_object_refs(props: &[Prop]) -> bool {
     props.iter().any(|p| match &p.value {
         Value::Object(_) => true,
         Value::Struct { body: StructBody::Props(v), .. } => has_object_refs(v),
+        Value::Struct { body: StructBody::Raw(_), .. } => true,
+        Value::Array(Array::Raw { .. }) => true,
         Value::Array(Array::Struct(items)) => items.iter().any(|i| has_object_refs(i)),
         Value::Array(Array::StructClass(items)) => items.iter().any(|(_, i)| has_object_refs(i)),
         _ => false,
@@ -165,6 +167,9 @@ pub fn write_tab(save: &mut Save, tab: Tab, objects: &[PresetObject]) -> Result<
         let hits = locate(save, s);
         if hits.len() != 1 {
             return Err(Error::other(format!("{} not found in this save", s.suffix)));
+        }
+        if save.objects[hits[0]].type_name != po.type_name {
+            return Err(Error::other(format!("{} has a different class in this save", s.suffix)));
         }
         targets.push((hits[0], po));
     }
