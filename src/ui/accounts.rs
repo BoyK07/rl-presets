@@ -16,7 +16,26 @@ pub fn page_header(ui: &mut Ui, title: &str, subtitle: &str) {
 
 impl App {
     pub fn accounts_page(&mut self, ui: &mut Ui) {
-        page_header(ui, "Accounts", "Rocket League accounts found on this PC. Settings are saved per account.");
+        let mut sync = false;
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(bold("Accounts", 22.0));
+                ui.label(muted("Rocket League accounts found on this PC. Settings are saved per account."));
+            });
+            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                if self.syncing() {
+                    ui.add_enabled_ui(false, |ui| widgets::secondary(ui, Some(ph::ARROWS_CLOCKWISE), "Syncing..."));
+                    ui.add(egui::Spinner::new().size(18.0).color(ACCENT));
+                } else if widgets::secondary(ui, Some(ph::ARROWS_CLOCKWISE), "Sync names").on_hover_text("Look up the current name of every account again. Your own names are kept.").clicked() {
+                    sync = true;
+                }
+            });
+        });
+        ui.add_space(16.0);
+        if sync {
+            self.start_sync(true);
+        }
         if self.accounts.is_empty() {
             widgets::banner(ui, widgets::Tone::Info, "No Rocket League saves found. Start the game once, then press refresh.", |_| {});
             return;
@@ -43,6 +62,9 @@ impl App {
                                     rename = Some((a.id.clone(), a.alias.clone().unwrap_or_default()));
                                 }
                             });
+                            if let Some(src) = labels::name_source(a) {
+                                ui.label(small_muted(src));
+                            }
                             ui.horizontal(|ui| {
                                 ui.label(RichText::new(labels::short_id(a)).monospace().size(12.0).color(MUTED));
                                 ui.label(small_muted(format!("  Last played {}", labels::ago(a.modified))));

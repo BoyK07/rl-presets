@@ -27,7 +27,7 @@ shoot 10-apply-step2 presets apply2
 shoot 11-apply-step3 presets apply3
 RLP_FAKE_RL_RUNNING=1 shoot 12-apply-step3-running presets apply3running
 shoot 13-apply-result presets result
-shoot 14-accounts accounts ""
+RLP_FAKE_STEAM="76561198012345678=BoySteam" shoot 14-accounts accounts synced
 shoot 15-backups backups ""
 shoot 16-backups-open backups open
 ls -la "$OUT"

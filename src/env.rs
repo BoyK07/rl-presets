@@ -9,6 +9,10 @@ pub struct Env {
     pub rl_root: PathBuf,
     /// `%APPDATA%\rl-presets`
     pub app_data: PathBuf,
+    /// TcNo Account Switcher LoginCache Epic ids.json (optional, read-only).
+    pub tcno_file: PathBuf,
+    /// Steam install folder (read-only: config/loginusers.vdf).
+    pub steam_dir: PathBuf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
@@ -27,20 +31,39 @@ impl Platform {
 }
 
 impl Env {
+    /// Env with the two optional external name sources parked in an `ext` folder next to the app data,
+    /// where nothing exists unless a test or the fixture puts something there.
+    pub fn new(rl_root: PathBuf, app_data: PathBuf) -> Env {
+        let ext = app_data.parent().unwrap_or(&app_data).join("ext");
+        Env { rl_root, tcno_file: ext.join("tcno-ids.json"), steam_dir: ext.join("steam"), app_data }
+    }
+
     /// Resolves the real locations. The dev-only overrides `RLP_RL_ROOT` (the `TAGame` folder)
     /// and `RLP_DATA_DIR` (app data) redirect them, for fixtures and screenshots.
     pub fn detect() -> Result<Env> {
         let rl_override = std::env::var_os("RLP_RL_ROOT").map(PathBuf::from);
         let data_override = std::env::var_os("RLP_DATA_DIR").map(PathBuf::from);
+        let with_sources = |mut env: Env| {
+            if let Some(p) = std::env::var_os("RLP_TCNO_FILE") {
+                env.tcno_file = p.into();
+            }
+            if let Some(p) = std::env::var_os("RLP_STEAM_DIR") {
+                env.steam_dir = p.into();
+            }
+            env
+        };
         if let (Some(rl_root), Some(app_data)) = (&rl_override, &data_override) {
-            return Ok(Env { rl_root: rl_root.clone(), app_data: app_data.clone() });
+            return Ok(with_sources(Env::new(rl_root.clone(), app_data.clone())));
         }
         let docs = dirs::document_dir().ok_or_else(|| Error::other("cannot resolve the Documents folder"))?;
         let appdata = dirs::config_dir().ok_or_else(|| Error::other("cannot resolve %APPDATA%"))?;
-        Ok(Env {
-            rl_root: rl_override.unwrap_or_else(|| docs.join("My Games").join("Rocket League").join("TAGame")),
-            app_data: data_override.unwrap_or_else(|| appdata.join("rl-presets")),
-        })
+        let mut env = Env::new(
+            rl_override.unwrap_or_else(|| docs.join("My Games").join("Rocket League").join("TAGame")),
+            data_override.unwrap_or_else(|| appdata.join("rl-presets")),
+        );
+        env.tcno_file = appdata.join("TcNo Account Switcher").join("LoginCache").join("Epic Games").join("ids.json");
+        env.steam_dir = steam_dir();
+        Ok(with_sources(env))
     }
 
     pub fn save_dir(&self, p: Platform) -> PathBuf {
@@ -70,6 +93,31 @@ impl Env {
     pub fn backups_dir(&self) -> PathBuf {
         self.app_data.join("backups")
     }
+}
+
+/// Steam install folder from the registry, falling back to the default location.
+pub fn steam_dir() -> PathBuf {
+    #[cfg(windows)]
+    if let Some(p) = steam_path_from_registry() {
+        return p;
+    }
+    PathBuf::from(r"C:\Program Files (x86)\Steam")
+}
+
+#[cfg(windows)]
+fn steam_path_from_registry() -> Option<PathBuf> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let key: Vec<u16> = "Software\\Valve\\Steam\0".encode_utf16().collect();
+    let value: Vec<u16> = "SteamPath\0".encode_utf16().collect();
+    let mut buf = vec![0u16; 520];
+    let mut size = (buf.len() * 2) as u32;
+    let rc = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut size) };
+    if rc != 0 {
+        return None;
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let s = String::from_utf16_lossy(&buf[..len]);
+    (!s.is_empty()).then(|| PathBuf::from(s.replace('/', "\\")))
 }
 
 /// Writes through a temp file in the same directory, then renames over the target.

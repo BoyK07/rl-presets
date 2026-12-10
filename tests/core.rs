@@ -24,7 +24,7 @@ fn all_saves() -> Vec<PathBuf> {
 fn temp_env(tag: &str) -> Env {
     let base = std::env::temp_dir().join(format!("rl-presets-test-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
-    let env = Env { rl_root: base.join("TAGame"), app_data: base.join("appdata") };
+    let env = Env::new(base.join("TAGame"), base.join("appdata"));
     std::fs::create_dir_all(env.save_dir(Platform::Steam)).unwrap();
     std::fs::create_dir_all(env.save_dir(Platform::Epic)).unwrap();
     std::fs::create_dir_all(env.config_file("x").parent().unwrap()).unwrap();
@@ -41,6 +41,8 @@ fn account_for(env: &Env, platform: Platform, id: &str, src: &Path) -> Account {
         path,
         modified: std::time::SystemTime::now(),
         detected_name: None,
+        name_source: None,
+        name_seen: 0,
         alias: None,
     }
 }
