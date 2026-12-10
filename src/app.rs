@@ -12,7 +12,7 @@ use crate::env::Env;
 use crate::presets::{self, Preset};
 use crate::process;
 use crate::save::tabs::{Tab, ALL_TABS};
-use crate::ui::theme::{self, BG, BORDER, PANEL};
+use crate::ui::theme::{self, BG, PANEL};
 use crate::ui::wizard_apply::{ApplyWizard, Phase};
 use crate::ui::wizard_new::NewWizard;
 
@@ -283,7 +283,6 @@ impl eframe::App for App {
         }
         self.show_help(&ctx);
         self.show_toasts(&ctx);
-        let _ = BORDER;
     }
 }
 

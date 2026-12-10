@@ -111,7 +111,7 @@ pub fn timestamp() -> String {
 pub fn local_parts(unix: u64) -> (u16, u16, u16, u16, u16) {
     use windows_sys::Win32::Foundation::FILETIME;
     use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
-    let ticks = (unix + 11_644_473_600) * 10_000_000;
+    let ticks = (unix.min(1 << 40) + 11_644_473_600) * 10_000_000;
     let ft = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
     let mut utc = unsafe { std::mem::zeroed() };
     let mut local = unsafe { std::mem::zeroed() };
