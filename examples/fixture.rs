@@ -17,6 +17,7 @@ const EPIC: [&str; 4] = ["0b84bb47131641e091b62e24db44e77d", "36f8391b17ae4beb8b
 
 fn main() {
     let out = PathBuf::from(std::env::args().nth(1).expect("usage: fixture <out-dir>"));
+    assert!(out.starts_with(std::env::temp_dir()) || out.starts_with("/tmp") || !out.exists(), "refusing to wipe {}: fixture output must be under the temp dir", out.display());
     let _ = fs::remove_dir_all(&out);
     let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("spike").join("samples");
     let env = Env { rl_root: out.join("rl").join("TAGame"), app_data: out.join("data") };
