@@ -80,12 +80,17 @@ pub struct App {
     /// Dev override (`RLP_SCENE=apply3running`): pretend the game is running.
     pub fake_rl: bool,
     pub last_poll: Instant,
+    /// Result of the background game-process check, when one is running.
+    poll_rx: Option<mpsc::Receiver<bool>>,
     pub help_open: bool,
     pub backups_focus: Option<String>,
+    /// Backup listing per target, read once per visit to the Backups page and after every change.
+    pub backups_cache: Option<Vec<(String, Vec<BackupEntry>)>>,
     pub fetcher: Arc<dyn NameFetcher>,
     /// Running name sync: result channel and whether to toast even when nothing changed.
     pub sync_rx: Option<(mpsc::Receiver<SyncResult>, bool)>,
     pub ctx: egui::Context,
+    pub stats: crate::framestats::FrameStats,
     #[cfg(feature = "screenshot")]
     pub shot: crate::shot::Shot,
 }
@@ -108,9 +113,11 @@ impl App {
             toasts: Vec::new(),
             rl_running: false,
             fake_rl: false,
-            last_poll: Instant::now() - POLL,
+            last_poll: Instant::now(),
+            poll_rx: None,
             help_open: false,
             backups_focus: None,
+            backups_cache: None,
             // dev override: `RLP_FAKE_STEAM=<id>=<name>;...` answers the Steam lookups without network
             fetcher: match std::env::var("RLP_FAKE_STEAM") {
                 Ok(spec) => Arc::new(FakeFetcher::from_spec(&spec)),
@@ -120,6 +127,7 @@ impl App {
             },
             sync_rx: None,
             ctx: cc.egui_ctx.clone(),
+            stats: crate::framestats::FrameStats::from_env(),
             #[cfg(feature = "screenshot")]
             shot: crate::shot::Shot::from_env(),
         };
@@ -131,10 +139,12 @@ impl App {
                 app.start_sync(false);
             }
         }
+        app.rl_now();
         app
     }
 
     pub fn refresh(&mut self) {
+        self.backups_cache = None;
         self.accounts = accounts::scan(&self.env);
         self.presets = presets::list(&self.env);
         let sel = self.ed.as_ref().map(|e| e.preset.id.clone());
@@ -232,14 +242,37 @@ impl App {
 
     /// Checks the game process right now.
     pub fn rl_now(&mut self) {
+        self.poll_rx = None;
         self.rl_running = self.fake_rl || process::is_running(process::GAME_EXE);
         self.last_poll = Instant::now();
     }
 
-    /// Re-checks every ~2 s.
+    /// Re-checks every ~2 s. The process snapshot takes several ms, so it runs off the UI thread
+    /// (a hitch there shows up as a stutter while scrolling).
     pub fn poll_rl(&mut self, ctx: &egui::Context) {
-        if self.last_poll.elapsed() >= POLL {
-            self.rl_now();
+        if let Some(rx) = &self.poll_rx {
+            match rx.try_recv() {
+                Ok(running) => {
+                    self.rl_running = self.fake_rl || running;
+                    self.poll_rx = None;
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => self.poll_rx = None,
+            }
+        }
+        if self.poll_rx.is_none() && self.last_poll.elapsed() >= POLL {
+            self.last_poll = Instant::now();
+            if self.fake_rl {
+                self.rl_running = true;
+            } else {
+                let (tx, rx) = mpsc::channel();
+                let ctx = ctx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(process::is_running(process::GAME_EXE));
+                    ctx.request_repaint();
+                });
+                self.poll_rx = Some(rx);
+            }
         }
         ctx.request_repaint_after(POLL);
     }
@@ -334,7 +367,19 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let renderer = || {
+            use eframe::glow::HasContext;
+            frame.gl().map(|gl| unsafe { gl.get_parameter_string(eframe::glow::RENDERER) }).unwrap_or_default()
+        };
+        let stats_start = self.stats.begin(renderer);
+        self.frame_ui(ui);
+        self.stats.end(stats_start, frame.info().cpu_usage);
+    }
+}
+
+impl App {
+    fn frame_ui(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         if let Some(msg) = &self.fatal {
             ui.label(format!("Could not resolve the Documents or AppData folder: {msg}"));
@@ -352,6 +397,9 @@ impl eframe::App for App {
             Page::Accounts => self.accounts_page(ui),
             Page::Backups => self.backups_page(ui),
         });
+        if self.page != Page::Backups {
+            self.backups_cache = None;
+        }
 
         if let Some(m) = self.modal.take() {
             self.modal = self.show_modal(&ctx, m);
