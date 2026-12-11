@@ -5,6 +5,7 @@ pub mod apply;
 pub mod backup;
 pub mod env;
 pub mod error;
+pub mod framestats;
 pub mod ini;
 pub mod names;
 pub mod net;
