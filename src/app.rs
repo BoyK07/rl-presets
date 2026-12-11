@@ -131,7 +131,6 @@ impl App {
             #[cfg(feature = "screenshot")]
             shot: crate::shot::Shot::from_env(),
         };
-        app.rl_now();
         if app.fatal.is_none() {
             app.refresh();
             app.apply_dev_scene();
@@ -140,6 +139,7 @@ impl App {
                 app.start_sync(false);
             }
         }
+        app.rl_now();
         app
     }
 
