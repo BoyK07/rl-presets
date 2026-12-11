@@ -24,8 +24,9 @@ impl App {
         page_header(ui, "Backups", "A backup is made automatically before every apply or restore. The newest 20 are kept per target.");
         let mut account_groups: Vec<Group> = Vec::new();
         let mut ini_groups: Vec<Group> = Vec::new();
-        for key in backup::keys(&self.env) {
-            let entries = backup::entries(&self.env, &key);
+        let env = &self.env;
+        let listing = self.backups_cache.get_or_insert_with(|| backup::keys(env).into_iter().map(|k| (k.clone(), backup::entries(env, &k))).collect()).clone();
+        for (key, entries) in listing {
             if entries.is_empty() {
                 continue;
             }
