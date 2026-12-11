@@ -2,6 +2,14 @@
 
 Small Windows tool to save, edit and apply Rocket League settings per tab (camera, audio, gameplay, controls, quick chat, video, mouse and keybinds) across Steam and Epic accounts.
 
+## Download
+
+Get `rl-presets.exe` from the newest release: https://github.com/BoyK07/rl-presets/releases/latest/download/rl-presets.exe
+
+It is one portable file: no installer, no admin rights. Put it anywhere and double-click it. The exe is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info** and then **Run anyway**.
+
+Every push to `main` builds a new exe on GitHub Actions (`.github/workflows/build.yml`) and replaces the `latest` release. A tag like `v0.2.0` makes a versioned release.
+
 ## Use
 
 1. Start `rl-presets.exe` (single file, no installer).
