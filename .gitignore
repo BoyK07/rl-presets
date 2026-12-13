@@ -5,3 +5,8 @@ spike/out/
 spike/__pycache__/
 *.save
 /dist
+
+# Only code in git: no docs or screenshots
+*.md
+!/README.md
+docs/
